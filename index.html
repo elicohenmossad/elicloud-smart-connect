@@ -1,0 +1,296 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>EliCloud | Smart Connect</title>
+<style>
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  background: #0f172a;
+  color: #f8fafc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+main {
+  width: min(100%, 440px);
+  padding: 30px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 22px;
+}
+header { text-align: center; }
+h1 { margin: 12px 0 4px; font-size: 30px; }
+.subtitle, footer { color: #94a3b8; }
+.subtitle { margin-bottom: 28px; }
+.gateway {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #0f172a;
+  border: 1px solid #334155;
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: 12px;
+  gap: 12px;
+}
+.gateway small {
+  display: block;
+  margin-top: 5px;
+  color: #94a3b8;
+}
+.metric {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.good { color: #86efac; }
+.bad { color: #fca5a5; }
+#message {
+  text-align: center;
+  min-height: 48px;
+  margin: 22px 0 12px;
+}
+button, a.button {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  margin: 9px 0;
+  border-radius: 10px;
+  border: 1px solid #475569;
+  background: #2563eb;
+  color: white;
+  text-align: center;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+a.secondary {
+  background: transparent;
+}
+footer {
+  margin-top: 25px;
+  font-size: 12px;
+  text-align: center;
+}
+:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg width="88" height="65" viewBox="0 0 110 80"
+     aria-hidden="true">
+  <path d="M27 64 A19 19 0 0 1 23 27
+  A31 31 0 0 1 82 27 A19 19 0 0 1 83 64Z"
+  fill="#3b82f6"/>
+  <path d="M37 44 L49 55 L73 31"
+  fill="none" stroke="white" stroke-width="5.5"
+  stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<h1>EliCloud</h1>
+<div class="subtitle">Smart Connect</div>
+</header>
+
+<div class="gateway">
+  <div>
+    <strong>India</strong>
+    <small>Bengaluru · Viaduct</small>
+  </div>
+  <span class="metric" id="india">Testing...</span>
+</div>
+
+<div class="gateway">
+  <div>
+    <strong>Europe</strong>
+    <small>Germany · Falix</small>
+  </div>
+  <span class="metric" id="europe">Testing...</span>
+</div>
+
+<div id="message" role="status" aria-live="polite">
+  Finding your fastest connection...
+</div>
+
+<button id="retry">Test connections again</button>
+<button id="cancel">Cancel automatic redirect</button>
+
+<a class="button secondary"
+   href="https://in.elicohen.dynv6.net">
+   Connect via India
+</a>
+<a class="button secondary"
+   href="https://cloud.elicohen.dynv6.net">
+   Connect via Europe
+</a>
+
+<footer>
+a safe home for all your data
+</footer>
+</main>
+
+<script>
+"use strict";
+
+const gateways = [
+  {
+    id: "india",
+    name: "Bengaluru",
+    url: "https://in.elicohen.dynv6.net"
+  },
+  {
+    id: "europe",
+    name: "Germany",
+    url: "https://cloud.elicohen.dynv6.net"
+  }
+];
+
+const message = document.getElementById("message");
+const retry = document.getElementById("retry");
+
+let redirectTimer;
+let cancelled = false;
+let running = false;
+
+async function probe(gateway) {
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(), 5000
+  );
+
+  const start = performance.now();
+
+  try {
+    const response = await fetch(
+      gateway.url + "/status.php",
+      {
+        method: "GET",
+        cache: "no-store",
+        credentials: "omit",
+        mode: "cors",
+        redirect: "error",
+        signal: controller.signal
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const status = await response.json();
+
+    if (
+      status.installed !== true ||
+      status.maintenance !== false ||
+      status.needsDbUpgrade !== false
+    ) {
+      throw new Error("Nextcloud unavailable");
+    }
+
+    return Math.round(performance.now() - start);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function measure(gateway) {
+  const metric = document.getElementById(gateway.id);
+  metric.className = "metric";
+  metric.textContent = "Testing...";
+
+  const first = await probe(gateway);
+
+  if (first === null) {
+    metric.textContent = "Unavailable";
+    metric.className = "metric bad";
+    return null;
+  }
+
+  const second = await probe(gateway);
+
+  const latency = second === null
+    ? first
+    : Math.round((first + second) / 2);
+
+  metric.textContent = latency + " ms";
+  metric.className = "metric good";
+
+  return { ...gateway, latency };
+}
+
+async function connect() {
+  if (running) return;
+
+  running = true;
+  cancelled = false;
+  retry.disabled = true;
+  clearTimeout(redirectTimer);
+
+  message.textContent =
+    "Finding your fastest connection...";
+
+  try {
+    const results = (
+      await Promise.all(gateways.map(measure))
+    )
+      .filter(Boolean)
+      .sort((a, b) => a.latency - b.latency);
+
+    if (!results.length) {
+      message.textContent =
+        "No healthy gateway detected. " +
+        "Try again or use a manual connection.";
+      return;
+    }
+
+    const best = results[0];
+
+    message.textContent =
+      best.name + " selected — " +
+      best.latency + " ms";
+
+    if (!cancelled) {
+      redirectTimer = setTimeout(() => {
+        if (!cancelled) {
+          window.location.replace(best.url);
+        }
+      }, 900);
+    }
+  } finally {
+    running = false;
+    retry.disabled = false;
+  }
+}
+
+document.getElementById("cancel")
+  .addEventListener("click", () => {
+    cancelled = true;
+    clearTimeout(redirectTimer);
+    message.textContent =
+      "Automatic redirect cancelled.";
+  });
+
+retry.addEventListener("click", connect);
+
+connect();
+</script>
+</body>
+</html>
