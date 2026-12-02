@@ -47,11 +47,12 @@ function renderResult(result) {
   }
 }
 
-function startRedirect(gateway) {
+function startRedirect(result) {
+  const { gateway, latency } = result;
   let secondsRemaining = 3;
   cancelButton.disabled = false;
   const updateMessage = () => setMessage(
-    gateway.name + " is verified (" + gateway.latency + " ms). Connecting in " + secondsRemaining + "s…"
+    gateway.name + " is verified (" + latency + " ms). Connecting in " + secondsRemaining + "s…"
   );
   updateMessage();
   state.countdownTimer = setInterval(() => {
@@ -65,6 +66,7 @@ function pauseAutomaticConnection() {
   state.run += 1;
   state.controller?.abort();
   stopRedirect();
+  gateways.forEach((gateway) => setMetric(gateway, "Paused", "pending"));
   retryButton.disabled = false;
   cancelButton.disabled = true;
   setMessage("Automatic connection is paused. Choose a gateway manually or check again.");
