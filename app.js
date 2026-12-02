@@ -124,4 +124,8 @@ async function testConnections() {
 
 retryButton.addEventListener("click", testConnections);
 cancelButton.addEventListener("click", pauseAutomaticConnection);
-testConnections();
+if (performance.getEntriesByType("navigation")[0]?.type === "back_forward") {
+  pauseAutomaticConnection();
+} else {
+  testConnections();
+}

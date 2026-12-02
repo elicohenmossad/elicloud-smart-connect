@@ -1,8 +1,7 @@
 # Phase 2 review
 
-The repository's remote main was b350663 at review time. The Phase 2 branch
-builds on local Phase 1 commits, which were not present on that remote. Confirm
-the actual production revision before merging or deploying this branch.
+GitHub's successful Pages deployment and remote main both identified b350663
+at review time. The Phase 2 branch builds on the local Phase 1 redesign.
 
 | Area | Finding and disposition |
 | --- | --- |
@@ -19,3 +18,21 @@ the actual production revision before merging or deploying this branch.
 Infrastructure-level high availability, server-side monitoring and shared
 session/storage design require separate infrastructure work and are outside this
 frontend change.
+
+## Release validation, 2 December 2026
+
+- Node regression suite: nine tests pass, including the history navigation guard.
+- Chromium, Firefox and WebKit reached a real regional Nextcloud login and
+  returned to the selector without a second automatic redirect. Earlier Firefox
+  failure involved intercepted navigation and was not reproduced on real URLs.
+- Stalled browser fetches and offline retry were checked with local controlled
+  responses in all three engines. Failed probes, manual links, retry,
+  cancellation and no-JavaScript links were checked in browser automation.
+- Mobile widths and 200% CSS scaling were checked; Chromium and Firefox keyboard
+  traversal passed. WebKit's default keyboard settings did not tab to manual
+  links in the test environment. Native browser zoom, assistive-technology
+  announcements and OS-specific keyboard settings still need human review.
+- Status uses a polite live region and text as well as color. This establishes
+  markup intent, not proof of the actual screen-reader announcement.
+- The site is not cached for offline launch. If already open when connectivity
+  drops, manual links remain visible and the visitor can retry after recovery.

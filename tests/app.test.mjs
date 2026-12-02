@@ -32,3 +32,23 @@ test("verified result presents and routes to the selected gateway", async (t) =>
   countdown();
   assert.equal(redirect, "https://in.elicohen.dynv6.net/");
 });
+
+test("history navigation pauses automatic checks until requested", async (t) => {
+  const elements = Object.fromEntries(["retry", "cancel", "message", "india-status"].map((id) => [id, {
+    textContent: "", disabled: false, addEventListener() {}
+  }]));
+  const original = { document: globalThis.document, window: globalThis.window, performance: globalThis.performance, fetch: globalThis.fetch };
+  t.after(() => Object.assign(globalThis, original));
+  let requests = 0;
+  globalThis.document = {
+    querySelector: (selector) => elements[selector.slice(1)],
+    getElementById: (id) => elements[id],
+    querySelectorAll: () => [{ dataset: { gateway: "india", name: "India" }, href: "https://in.elicohen.dynv6.net/" }]
+  };
+  globalThis.window = { addEventListener() {}, location: {} };
+  globalThis.performance = { getEntriesByType: () => [{ type: "back_forward" }] };
+  globalThis.fetch = () => { requests++; };
+  await import("../app.js?history");
+  assert.match(elements.message.textContent, /paused/);
+  assert.equal(requests, 0);
+});
