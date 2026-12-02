@@ -1,10 +1,19 @@
 import { ProbeState, probeGateway, selectFastestGateway } from "./connection.js";
 
-// Keep these public gateway URLs stable. DNS and the Nextcloud backends are not managed here.
-const gateways = Object.freeze([
-  { id: "india", name: "India", location: "Bengaluru", url: "https://in.elicohen.dynv6.net" },
-  { id: "europe", name: "Europe", location: "Germany", url: "https://cloud.elicohen.dynv6.net" }
-]);
+// Manual links are the endpoint registry, keeping no-JavaScript fallback and routing aligned.
+const gateways = Array.from(document.querySelectorAll("[data-gateway]"), (link) => ({
+  id: link.dataset.gateway, name: link.dataset.name, url: link.href
+})).filter((gateway) => {
+  try {
+    const url = new URL(gateway.url);
+    return /^[a-z0-9-]+$/.test(gateway.id) && gateway.name &&
+      url.protocol === "https:" && !url.username && !url.password &&
+      url.pathname === "/" && !url.search && !url.hash &&
+      document.getElementById(gateway.id + "-status");
+  } catch {
+    return false;
+  }
+});
 
 const retryButton = document.querySelector("#retry");
 const cancelButton = document.querySelector("#cancel");
@@ -16,7 +25,7 @@ function setMessage(text) {
 }
 
 function setMetric(gateway, text, className = "pending") {
-  const metric = document.querySelector("#" + gateway.id + "-status");
+  const metric = document.getElementById(gateway.id + "-status");
   metric.className = "metric " + className;
   metric.textContent = text;
 }
@@ -72,6 +81,11 @@ function pauseAutomaticConnection() {
   setMessage("Automatic connection is paused. Choose a gateway manually or check again.");
 }
 
+// Returning from Nextcloud must not immediately send the visitor away again.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) pauseAutomaticConnection();
+});
+
 async function testConnections() {
   state.run += 1;
   const run = state.run;
@@ -81,7 +95,14 @@ async function testConnections() {
   retryButton.disabled = true;
   cancelButton.disabled = false;
   gateways.forEach((gateway) => setMetric(gateway, "Checking", "pending"));
-  setMessage("Checking both gateways in parallel…");
+  setMessage("Checking gateways in parallel…");
+
+  if (!gateways.length) {
+    retryButton.disabled = false;
+    cancelButton.disabled = true;
+    setMessage("Automatic checks are unavailable. Choose a region manually.");
+    return;
+  }
 
   const results = await Promise.all(
     gateways.map((gateway) => probeGateway(gateway, { signal: state.controller.signal }))

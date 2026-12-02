@@ -9,8 +9,15 @@ test("verified result presents and routes to the selected gateway", async (t) =>
   t.after(() => Object.assign(globalThis, original));
   let redirect;
   let countdown;
-  globalThis.document = { querySelector: (selector) => elements[selector.slice(1)] };
-  globalThis.window = { location: { assign: (url) => { redirect = url; } } };
+  globalThis.document = {
+    querySelector: (selector) => elements[selector.slice(1)],
+    getElementById: (id) => elements[id],
+    querySelectorAll: () => [
+      { dataset: { gateway: "india", name: "India" }, href: "https://in.elicohen.dynv6.net/" },
+      { dataset: { gateway: "europe", name: "Europe" }, href: "https://cloud.elicohen.dynv6.net/" }
+    ]
+  };
+  globalThis.window = { addEventListener() {}, location: { assign: (url) => { redirect = url; } } };
   globalThis.fetch = async (url) => url.includes("in.elicohen")
     ? { ok: true, json: async () => ({ installed: true, maintenance: false, needsDbUpgrade: false }) }
     : Promise.reject(new TypeError("network"));
@@ -23,5 +30,5 @@ test("verified result presents and routes to the selected gateway", async (t) =>
   assert.match(elements.message.textContent, /India is verified/);
   assert.equal(elements["europe-status"].textContent, "Can't verify");
   countdown();
-  assert.equal(redirect, "https://in.elicohen.dynv6.net");
+  assert.equal(redirect, "https://in.elicohen.dynv6.net/");
 });

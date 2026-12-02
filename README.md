@@ -28,3 +28,36 @@ Requires Node.js 18 or newer. Run: npm test
 
 The test suite covers status validation, endpoint preservation, safe selection,
 and the cross-origin failure classification. It makes no network requests.
+
+## Endpoint registry and diagnostics
+
+The manual links in index.html are also the registry for automatic checks.
+For each additional gateway, add a manual link with a unique data-gateway ID
+and data-name, plus a matching status element named ID-status. Automatic routing
+accepts only HTTPS origin URLs without credentials, paths, queries or fragments.
+Keep the link and the status card accessible when JavaScript is unavailable.
+Checks use one status request per gateway in parallel; the displayed time is a
+single observed response time, not a guarantee of future performance. The
+visitor can retry, pause, or navigate manually. No diagnostics or user data are
+sent to an analytics service.
+
+The chooser does not maintain a Nextcloud session, synchronize data between
+regions, guarantee failover after navigation, or provide infrastructure high
+availability. Switching hostnames may require another login. Automatic selection
+does not persist a region across visits, and a browser cannot inspect the
+outcome of navigation to a different origin.
+
+## Review, deployment and rollback
+
+Before release, review the actual deployed revision and compare it with this
+branch. Run npm test and serve the site over HTTP locally; verify desktop and
+mobile layouts, keyboard navigation, both manual links, cancellation, retry,
+timeouts and CORS failure. Confirm the target Pages environment and the Actions
+workflow's selected branch. A push to main triggers deployment; the workflow
+also supports manual dispatch, so do not dispatch it from an unreviewed branch.
+
+After an approved deployment, inspect the Pages Actions run and the published
+site, and exercise both regional links and the automatic selection. Record the
+previous deployed commit before release. If rollback is needed, revert the
+release commit on main through the normal review process and verify the resulting
+Pages deployment and both links. Avoid rewriting shared branch history.
