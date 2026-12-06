@@ -9,8 +9,10 @@ import { ProbeState, classifyStatus, isTrustedGatewayUrl, makeStatusUrl } from "
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const html = await readFile(join(root, "index.html"), "utf8");
+// data-limited="fallback" marks a backup route on a host that may legitimately be paused:
+// it is reported but never raises an incident.
 const gateways = [...html.matchAll(/<a\b[^>]*\bdata-gateway="([^"]+)"[^>]*\bhref="([^"]+)"/g)]
-  .map(([, id, url]) => ({ id, url }))
+  .map(([tag, id, url]) => ({ id, url, fallback: /\bdata-limited="fallback"/.test(tag) }))
   .filter((gateway) => isTrustedGatewayUrl(gateway.url));
 if (!gateways.length) { console.error("no gateways in registry"); process.exit(2); }
 
@@ -38,9 +40,9 @@ async function check(gateway) {
 }
 
 const results = await Promise.all(gateways.map(async (gateway) => [gateway, await check(gateway)]));
-const failed = results.filter(([, result]) => !result.ok);
+const failed = results.filter(([gateway, result]) => !result.ok && !gateway.fallback);
 for (const [gateway, result] of results) {
-  console.log(gateway.id + " " + gateway.url + ": " + (result.ok ? "ready (" + result.ms + " ms from the runner)" : "NOT READY, " + result.reason));
+  console.log(gateway.id + " " + gateway.url + ": " + (result.ok ? "ready (" + result.ms + " ms from the runner)" : (gateway.fallback ? "not ready (fallback, ignored), " : "NOT READY, ") + result.reason));
 }
 if (failed.length) {
   console.log("\nSUMMARY: " + failed.map(([g, r]) => g.id + " (" + r.reason + ")").join("; "));

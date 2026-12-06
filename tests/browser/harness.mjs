@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-export const GATEWAYS = { india: "https://in.elicohen.dynv6.net", europe: "https://cloud.elicohen.dynv6.net" };
+export const GATEWAYS = { india: "https://in.elicohen.dynv6.net", europe: "https://cloud.elicohen.dynv6.net", fallback: "https://8080-agretau4jzh556zbyikcepzgja.instabox.tech" };
 const READY = { installed: true, maintenance: false, needsDbUpgrade: false, version: "35.0.3.2", productname: "Nextcloud" };
 
 /** Serves the built page exactly as GitHub Pages would (no special headers). */

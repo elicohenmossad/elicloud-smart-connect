@@ -28,7 +28,9 @@ for (const name of selected) {
       if (init) await context.addInitScript(init);
       const seen = {
         india: await mockGateway(context, "india", india ?? { delay: 126 }),
-        europe: await mockGateway(context, "europe", europe ?? { delay: 840 })
+        europe: await mockGateway(context, "europe", europe ?? { delay: 840 }),
+        // The backup route is never healthy in these scenarios: it must not change any outcome.
+        fallback: await mockGateway(context, "fallback", { kind: "abort" })
       };
       const page = await context.newPage();
       const problems = [];

@@ -101,6 +101,7 @@ detail is not exposed instead of showing misleading zeros.
   page cannot detect this, so the Europe link is marked `data-limited`; it is
   chosen automatically only when no unrestricted gateway is verified, and the
   card says so. Remove the attribute when the provider raises the limit.
+- **Fallback route:** the third card points at a published port on a host that pauses when idle. It is `data-limited="fallback"`, so it is chosen only when nothing else verifies, and the scheduled monitor reports but never alerts on it.
 - **Health is not capability.** A passing `status.php` does not prove WebDAV,
   sync or large transfers work.
 - **No post-navigation failover.** Once the browser leaves this origin the page

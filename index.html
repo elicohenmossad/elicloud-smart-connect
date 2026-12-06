@@ -116,6 +116,12 @@
             <p class="note">Known limitation: uploads larger than about 1&nbsp;MiB are currently rejected by this gateway. It is only chosen automatically when India cannot be verified.</p>
             <a class="button" data-gateway="europe" data-name="Europe" data-limited="uploads" href="https://cloud.elicohen.dynv6.net/">Connect via Europe</a>
           </li>
+          <li class="gateway" id="fallback-card">
+            <div><h3 class="gw-title">Fallback</h3><p>Backup route</p></div>
+            <span class="metric pending" id="fallback-status" hidden>Checking…</span>
+            <p class="note">Backup route on a host that may be paused. It is only chosen automatically when no other gateway can be verified, so the first connection can be slow.</p>
+            <a class="button" data-gateway="fallback" data-name="Fallback" data-limited="fallback" href="https://8080-agretau4jzh556zbyikcepzgja.instabox.tech/">Connect via Fallback</a>
+          </li>
         </ul>
       </section>
 
