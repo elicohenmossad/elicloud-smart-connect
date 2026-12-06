@@ -5,7 +5,8 @@
       "numberOfRuns": 3,
       "settings": {
         "blockedUrlPatterns": [
-          "*.dynv6.net*"
+          "*.dynv6.net*",
+          "*.instabox.tech*"
         ],
         "chromeFlags": "--no-sandbox"
       }
