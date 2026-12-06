@@ -1,63 +1,171 @@
 # EliCloud Smart Connect
 
-A small, static chooser for the EliCloud India and Europe gateways. It verifies
-Nextcloud's status.php response when the browser is permitted to read it, then
-offers a short, cancellable automatic connection to the fastest verified
-gateway. Manual links are always available.
+A small static page that checks the EliCloud gateways from the visitor's own
+browser and sends them to the best verified one, immediately. Manual links are
+always available and work without JavaScript. No runtime dependencies, no
+analytics, nothing stored except two preferences (mode and theme).
 
-## Important browser limitation
+## How it works
 
-This page is hosted separately from both gateways. A browser may read a
-cross-origin status.php response only when the gateway allows the page's origin
-through CORS. For security, the browser reports CORS, DNS, TLS, captive portal,
-and offline failures in nearly the same way. A static page cannot use that
-result to prove that a gateway is down, and it cannot observe whether a
-cross-origin navigation later succeeds.
+```text
+index.html  ──registry──►  app.js (DOM glue)
+ gateway links               │
+                             ▼
+                      controller.js   lifecycle: one run, no stale updates, one navigation
+                             │
+                             ▼
+                      selection.js    bounded race: when is it safe to decide?
+                             │
+                             ▼
+                      connection.js   one hardened status.php probe per gateway
+                      preferences.js  validated localStorage, never throws
+```
 
-Accordingly, Smart Connect:
+`scripts/build.mjs` inlines the modules into one `dist/index.html` and adds a
+hash-based Content-Security-Policy. That file is what gets deployed.
 
-- labels such a response **Can't verify**, rather than unavailable;
-- auto-connects only after it receives a valid, readable Nextcloud status;
-- times out a check after four seconds and lets the visitor retry or choose a
-  gateway manually; and
-- never changes DNS or the Nextcloud backends.
+### Gateway registry
 
-## Local checks
+The `<a data-gateway="id" data-name="Name" href="https://host/">` links in
+`index.html` are the only registry: the no-JavaScript path, the automatic path,
+the CSP `connect-src` and the `preconnect` hints all derive from them. Each
+gateway also needs `#id-status` and `#id-card` elements. Automatic routing
+accepts only HTTPS origins with no credentials, path, query or fragment.
+Add `data-limited="reason"` to a link to record a known functional limitation
+(see below).
 
-Requires Node.js 18 or newer. Run: npm test
+### Selection algorithm
 
-The test suite covers status validation, endpoint preservation, safe selection,
-and the cross-origin failure classification. It makes no network requests.
+All gateways are probed concurrently. Each result renders as soon as it
+arrives. The decision is made at the first moment it is safe:
 
-## Endpoint registry and diagnostics
+| Rule | Reason | Typical case |
+| --- | --- | --- |
+| Dominance | A verified unrestricted gateway cannot be beaten by pending gateways that are all `limited` | India verified, Europe pending: go now |
+| Excellent | A verified unrestricted answer ≤ 250 ms starts a 100 ms grace window for faster rivals | Two unrestricted gateways |
+| Complete | Every probe has finished | Nothing hangs |
+| Deadline | 2.5 s soft budget passed and at least one gateway is verified | One gateway is slow |
 
-The manual links in index.html are also the registry for automatic checks.
-For each additional gateway, add a manual link with a unique data-gateway ID
-and data-name, plus a matching status element named ID-status. Automatic routing
-accepts only HTTPS origin URLs without credentials, paths, queries or fragments.
-Keep the link and the status card accessible when JavaScript is unavailable.
-Checks use one status request per gateway in parallel; the displayed time is a
-single observed response time, not a guarantee of future performance. The
-visitor can retry, pause, or navigate manually. No diagnostics or user data are
-sent to an analytics service.
+If nothing is verified when the budget ends, waiting continues up to each
+probe's own 4 s timeout instead of rejecting a usable slow gateway, and the first
+verified answer then wins at once. If nothing is verified at all the page stays
+put, explains why, and offers **Check again (longer wait)** with a 10 s timeout.
+Ties resolve by registry order. Unneeded probes are cancelled and shown as
+"Not needed", never as failures. There is no countdown. The values are starting
+points in `selection.js`, not measurements; they are unit tested with a virtual clock.
 
-The chooser does not maintain a Nextcloud session, synchronize data between
-regions, guarantee failover after navigation, or provide infrastructure high
-availability. Switching hostnames may require another login. Automatic selection
-does not persist a region across visits, and a browser cannot inspect the
-outcome of navigation to a different origin.
+A verified answer is always fresh from this visit. No history, scoring or
+smoothing is kept: with two gateways it would add state and risk without
+changing a decision that fresh probes already make correctly.
 
-## Review, deployment and rollback
+### Probe states
 
-Before release, review the actual deployed revision and compare it with this
-branch. Run npm test and serve the site over HTTP locally; verify desktop and
-mobile layouts, keyboard navigation, both manual links, cancellation, retry,
-timeouts and CORS failure. Confirm the target Pages environment and the Actions
-workflow's selected branch. A push to main triggers deployment; the workflow
-also supports manual dispatch, so do not dispatch it from an unreviewed branch.
+`healthy`, `timeout`, `unverifiable`, `unhealthy` (not installed), `maintenance`,
+`upgrade-required`, `http-error`, `invalid-response`, `cancelled`, `skipped`.
+Only `healthy` is selectable. `cancelled` and `skipped` are never failures.
+A fetch `TypeError` is `unverifiable` because the browser cannot say whether the
+cause is CORS, DNS, TLS, offline or a captive portal. Responses are limited to
+4 KiB, must be JSON-typed, must come from the gateway's own origin, and must have
+the documented boolean fields. Redirects are rejected, and requests omit
+credentials and referrer.
 
-After an approved deployment, inspect the Pages Actions run and the published
-site, and exercise both regional links and the automatic selection. Record the
-previous deployed commit before release. If rollback is needed, revert the
-release commit on main through the normal review process and verify the resulting
-Pages deployment and both links. Avoid rewriting shared branch history.
+### Lifecycle
+
+`controller.js` has no DOM access. Phases: `idle`, `probing`, `navigating`,
+`manual`, `paused`, `failed`, `offline`, `hidden`.
+
+- A run counter discards results from superseded runs; there is at most one active run.
+- Navigation happens at most once. If the page is still visible 8 s after
+  asking the browser to navigate, it returns to a usable `paused` state.
+- Pause, choosing a gateway yourself, and **Connect automatically** off all
+  prevent automatic navigation. The preference persists; turning it on again
+  re-verifies before connecting.
+- Back/forward (including BFCache) pauses and never redirects again.
+- Offline tabs and hidden tabs send no probes until online/visible.
+- `pagehide` aborts in-flight probes and clears timers.
+- Corrupt or unavailable storage falls back to defaults.
+
+### Measurement terminology
+
+The number shown is the **response time**: the browser's duration for the health
+check, including scheduling, DNS, connection setup, gateway/tunnel transit,
+origin processing and JSON parsing. It is not a ping, and it says nothing about
+upload or download throughput. Diagnostics shows DNS/connect/TLS/wait/transfer
+only if the gateway sends `Timing-Allow-Origin`; otherwise the page says the
+detail is not exposed instead of showing misleading zeros.
+
+## Known limitations
+
+- **Europe uploads:** authenticated tests showed the European ingress returns
+  HTTP 413 for uploads of 2 MiB or more (1 MiB succeeded) while its health check passes. The
+  page cannot detect this, so the Europe link is marked `data-limited`; it is
+  chosen automatically only when no unrestricted gateway is verified, and the
+  card says so. Remove the attribute when the provider raises the limit.
+- **Health is not capability.** A passing `status.php` does not prove WebDAV,
+  sync or large transfers work.
+- **No post-navigation failover.** Once the browser leaves this origin the page
+  cannot observe the destination. Hostnames do not share sessions; switching may
+  require another login.
+- **Cross-origin reads need CORS.** If a gateway does not allow this origin,
+  every probe is `unverifiable` and the visitor chooses manually.
+- **GitHub Pages cannot set response headers**, so CSP is delivered by `<meta>`.
+  `frame-ancestors`, `X-Frame-Options`, HSTS and `Referrer-Policy` headers are not
+  available (a `no-referrer` meta is used). Clickjacking protection is therefore
+  not enforced by this page.
+- Cache lifetime is Pages' 10 minutes. Because everything ships in one HTML file
+  there is no mixed-version window between app and engine.
+- Browser timers can be throttled in background tabs; budgets are best effort.
+- WebKit leaves links out of the Tab order unless the system "Tab highlights each
+  item" setting is on (Safari default); buttons and controls are reachable.
+- Firefox replaces the history entry when navigation starts before `load`, so
+  Back may skip the selector entirely. That cannot loop.
+
+## Security model
+
+Hash-only `script-src`/`style-src`, `default-src 'none'`, `connect-src` limited
+to the registry origins, `no-referrer`, DOM written only via `textContent`,
+credential-free redirect-rejecting probes, size-bounded responses, validated
+storage. Threats considered: malicious or compromised gateway (bounded, typed,
+origin-checked, shape-checked responses; only HTTPS origin registry entries),
+oversized or malformed bodies, storage poisoning (allow-listed values), DOM
+injection (no HTML sinks; `npm run check` forbids them), stale cached modules
+(single-file bundle), probe flooding (one request per gateway per run, retries
+are user-initiated, rapid clicks are ignored while probing), and misleading
+health (unverifiable is never shown as down, nor selected). A compromised DNS
+record for a gateway still controls where that name points; TLS validation is
+never disabled and HTTPS is mandatory. The registry is trusted site content.
+
+## Develop and test
+
+Requires Node.js 20+.
+
+```text
+npm ci
+npm run verify        # build + static checks + unit tests (fast, no browsers)
+npm run test:browser  # Chromium, Firefox, WebKit with mocked gateways
+                      # BROWSERS=chromium to limit; first run: npx playwright install
+npm run bench         # time-to-gateway, previous main vs. this build (mocked)
+```
+
+Serve the repository root (for example `python -m http.server`) to run the
+unmodified modules. Browser tests exercise `dist/` and never touch the real
+gateways. Unit tests use a virtual clock, so decision timing is asserted exactly.
+Opt-in live check of the published site (one request per gateway):
+`node scripts/smoke.mjs https://connect.elicohen.dynv6.net/ --gateways` after
+`npm run build`.
+
+## Deploy and roll back
+
+Pushing to `main` runs `.github/workflows/static.yml`: build, static checks and
+unit tests, then deploy `dist/`, then a smoke test that the published page is
+byte-identical to the build. The custom domain is a Pages setting and is
+unaffected. Manual dispatch deploys the selected ref, so dispatch from `main` only.
+Actions are pinned to commit SHAs.
+
+Before releasing, note the currently deployed commit. To roll back, revert the
+release commit on `main` (no history rewriting) and let the workflow redeploy;
+then confirm the smoke step passed and both links open. A failed smoke step means
+the published page is not the built one: investigate before relying on it.
+
+No page can prove its own deployment on a CDN before it happens, so after a
+release also open the site in a private window and check the status line.

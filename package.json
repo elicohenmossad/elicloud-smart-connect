@@ -3,6 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "check": "node scripts/check.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test --test-timeout=10000 tests/*.test.mjs",
+    "test:browser": "npm run build && node --test --test-timeout=30000 tests/browser/*.browser.mjs",
+    "bench": "npm run build && node scripts/bench.mjs main 5",
+    "verify": "npm run build && npm run check && npm test"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "playwright": "^1.65.2"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

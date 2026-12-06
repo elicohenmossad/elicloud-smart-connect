@@ -1,3 +1,5 @@
+> Historical record of the earlier phase 2 review. For current behaviour, architecture and release steps see README.md; the countdown, wait-for-all probing and separate module deployment described here have been replaced.
+
 # Phase 2 review
 
 GitHub's successful Pages deployment and remote main both identified b350663
