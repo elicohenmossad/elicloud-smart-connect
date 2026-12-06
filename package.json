@@ -6,9 +6,10 @@
     "check": "node scripts/check.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --test --test-timeout=10000 tests/*.test.mjs",
-    "test:browser": "npm run build && node --test --test-timeout=30000 tests/browser/*.browser.mjs",
+    "test:browser": "npm run build && node --test tests/browser/*.browser.mjs",
     "bench": "npm run build && node scripts/bench.mjs main 5",
-    "verify": "npm run build && npm run check && npm test"
+    "verify": "npm run build && npm run check && npm test",
+    "lighthouse": "npm run build && npx --yes @lhci/cli@0.16.1 autorun --config=lighthouserc.json"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",

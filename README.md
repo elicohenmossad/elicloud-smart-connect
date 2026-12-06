@@ -145,6 +145,7 @@ npm run verify        # build + static checks + unit tests (fast, no browsers)
 npm run test:browser  # Chromium, Firefox, WebKit with mocked gateways
                       # BROWSERS=chromium to limit; first run: npx playwright install
 npm run bench         # time-to-gateway, previous main vs. this build (mocked)
+npm run lighthouse    # mobile Lighthouse budget on dist/ (gateway domains blocked)
 ```
 
 Serve the repository root (for example `python -m http.server`) to run the
@@ -153,6 +154,19 @@ gateways. Unit tests use a virtual clock, so decision timing is asserted exactly
 Opt-in live check of the published site (one request per gateway):
 `node scripts/smoke.mjs https://connect.elicohen.dynv6.net/ --gateways` after
 `npm run build`.
+
+## Automation
+
+- **CI** (`test.yml`): static checks + unit tests, browser/accessibility tests on three
+  engines, and a Lighthouse budget (performance ≥ 90, accessibility ≥ 95, LCP ≤ 2.5 s,
+  CLS ≤ 0.1, TBT ≤ 200 ms). All gateways are mocked or blocked, so CI sends no
+  production traffic.
+- **Gateway monitor** (`gateway-monitor.yml`): every 6 hours, one `status.php` request
+  per gateway (up to 3 attempts), using the same health rules as the page. It opens a
+  `gateway-down` issue on failure and closes it when healthy. It checks availability
+  only, not uploads or sync. Scheduled workflows run from the default branch only and
+  GitHub pauses them after 60 days without repository activity.
+- **Dependabot** keeps the pinned action SHAs and dev tooling current, weekly.
 
 ## Deploy and roll back
 

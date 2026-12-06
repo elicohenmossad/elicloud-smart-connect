@@ -1,0 +1,49 @@
+# Free availability monitor. Runs from the default branch only. GitHub disables scheduled
+# workflows after 60 days without repository activity; re-enable them in the Actions tab if that happens.
+name: Gateway monitor
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: gateway-monitor
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Check every registered gateway
+        id: monitor
+        continue-on-error: true
+        run: node scripts/monitor.mjs | tee monitor.log
+      - name: Open or update the incident issue
+        if: steps.monitor.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create gateway-down --color B60205 --description "A gateway failed its scheduled check" 2>/dev/null || true
+          body=$(printf 'Scheduled check failed.\n\n```\n%s\n```\n\nRun: %s\n\nThis checks status.php availability only, not uploads or sync.' "$(cat monitor.log)" "$RUN_URL")
+          existing=$(gh issue list --label gateway-down --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "Gateway not ready" --label gateway-down --body "$body"; fi
+      - name: Close the incident issue once healthy
+        if: steps.monitor.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          existing=$(gh issue list --label gateway-down --state open --json number --jq '.[0].number // empty')
+          [ -n "$existing" ] && gh issue close "$existing" --comment "All gateways ready again. $RUN_URL" || true
+      - name: Fail the run if a gateway was not ready
+        if: steps.monitor.outcome == 'failure'
+        run: exit 1

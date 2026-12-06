@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCES = ["connection.js", "selection.js", "preferences.js", "controller.js", "app.js", "index.html",
-  "scripts/build.mjs", "scripts/check.mjs", "scripts/smoke.mjs", "scripts/bench.mjs"];
+  "scripts/build.mjs", "scripts/check.mjs", "scripts/smoke.mjs", "scripts/bench.mjs", "scripts/monitor.mjs"];
 const BUDGET_BYTES = 40 * 1024;
 const problems = [];
 const fail = (file, message) => problems.push(file + ": " + message);

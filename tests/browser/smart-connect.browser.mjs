@@ -5,6 +5,8 @@ import { createRequire } from "node:module";
 import { chromium, firefox, webkit } from "playwright";
 import { GATEWAYS, mockGateway, serveDist, statusText } from "./harness.mjs";
 
+// Per-test hang guard. The CLI --test-timeout would cap the whole file on some Node versions.
+const it = (name, fn) => test(name, { timeout: 30_000 }, fn);
 const engines = { chromium, firefox, webkit };
 const selected = (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",").filter((name) => engines[name]);
 const axeSource = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -36,7 +38,7 @@ for (const name of selected) {
       return { context, page, seen, problems, open, close: () => context.close() };
     }
 
-    test("fast India is chosen without waiting for slow Europe or any countdown", async () => {
+    it("fast India is chosen without waiting for slow Europe or any countdown", async () => {
       const s = await scenario();
       const started = Date.now();
       await s.open();
@@ -47,14 +49,14 @@ for (const name of selected) {
       await s.close();
     });
 
-    test("verified Europe is eligible when India is unavailable", async () => {
+    it("verified Europe is eligible when India is unavailable", async () => {
       const s = await scenario({ india: { kind: "abort" }, europe: { delay: 150 } });
       await s.open();
       await s.page.waitForURL(goneTo("europe"), { timeout: 3000 });
       await s.close();
     });
 
-    test("a hanging Europe never delays healthy India by the probe timeout", async () => {
+    it("a hanging Europe never delays healthy India by the probe timeout", async () => {
       const s = await scenario({ india: { delay: 126 }, europe: { kind: "hang" } });
       const started = Date.now();
       await s.open();
@@ -63,7 +65,7 @@ for (const name of selected) {
       await s.close();
     });
 
-    test("Europe's known upload limitation keeps it second when both are healthy", async () => {
+    it("Europe's known upload limitation keeps it second when both are healthy", async () => {
       const s = await scenario({ india: { delay: 300 }, europe: { delay: 60 } });
       await s.open();
       await s.page.waitForURL(goneTo("india"), { timeout: 3000 });
@@ -77,7 +79,7 @@ for (const name of selected) {
       ["maintenance", "Maintenance"], ["upgrade", "Upgrade pending"], ["http503", "Server error"],
       ["badjson", "Invalid response"], ["html", "Invalid response"], ["huge", "Invalid response"], ["abort", "Can't verify"]
     ]) {
-      test("India " + kind + " and Europe " + kind + " stay on the page with a truthful label", async () => {
+      it("India " + kind + " and Europe " + kind + " stay on the page with a truthful label", async () => {
         const s = await scenario({ india: { kind, delay: 20 }, europe: { kind, delay: 40 } });
         await s.open();
         await s.page.waitForFunction(() => document.querySelector("#message")?.textContent.startsWith("No gateway"), null, { timeout: 5000 });
@@ -93,7 +95,7 @@ for (const name of selected) {
       });
     }
 
-    test("pause stops the automatic connection", async () => {
+    it("pause stops the automatic connection", async () => {
       const s = await scenario({ india: { delay: 900 }, europe: { delay: 1000 } });
       await s.open();
       await s.page.locator("#cancel").click();
@@ -104,24 +106,25 @@ for (const name of selected) {
       await s.close();
     });
 
-    test("manual mode persists across visits and never navigates", async () => {
-      const s = await scenario();
+    it("manual mode persists across visits and never navigates", async () => {
+      // Slow gateways keep the first run in flight so unticking happens before any navigation.
+      const s = await scenario({ india: { delay: 2500 }, europe: { delay: 3000 } });
       await s.open();
       await s.page.locator("#auto").uncheck();
       await s.page.waitForTimeout(100);
       await s.page.reload();
       assert.equal(await s.page.locator("#auto").isChecked(), false);
-      await s.page.waitForFunction(() => /Automatic connection is off/.test(document.querySelector("#message").textContent));
-      await s.page.waitForTimeout(1200);
-      assert.equal(new URL(s.page.url()).origin, new URL(site.url).origin);
+      await s.page.waitForFunction(() => /\d+ ms/.test(document.querySelector("#europe-status").textContent), null, { timeout: 8000 });
+      assert.equal(new URL(s.page.url()).origin, new URL(site.url).origin, "manual mode never navigates");
+      assert.match(await s.page.locator("#message").innerText(), /Automatic connection is off/);
       assert.match(await statusText(s.page, "india"), /\d+ ms/);
       assert.match(await statusText(s.page, "europe"), /\d+ ms/, "manual mode shows every measurement");
       await s.page.locator("#auto").check();
-      await s.page.waitForURL(goneTo("india"), { timeout: 4000 });
+      await s.page.waitForURL(goneTo("india"), { timeout: 10000 });
       await s.close();
     });
 
-    test("choosing a gateway yourself is never overridden by the automatic run", async () => {
+    it("choosing a gateway yourself is never overridden by the automatic run", async () => {
       const s = await scenario({ india: { delay: 1200 }, europe: { delay: 1500 } });
       await s.open();
       await s.page.getByRole("link", { name: "Connect via Europe" }).click();
@@ -132,7 +135,7 @@ for (const name of selected) {
       await s.close();
     });
 
-    test("back navigation pauses instead of looping", async () => {
+    it("back navigation pauses instead of looping", async () => {
       const s = await scenario();
       await s.open();
       await s.page.waitForURL(goneTo("india"));
@@ -155,7 +158,7 @@ for (const name of selected) {
       await s.close();
     });
 
-    test("rapid repeated Check again clicks do not stack runs", async () => {
+    it("rapid repeated Check again clicks do not stack runs", async () => {
       const s = await scenario({ india: { kind: "http503", delay: 300 }, europe: { kind: "http503", delay: 300 } });
       await s.open();
       await s.page.waitForFunction(() => /^No gateway/.test(document.querySelector("#message").textContent));
@@ -167,7 +170,7 @@ for (const name of selected) {
       await s.close();
     });
 
-    test("works when browser storage is unavailable", async () => {
+    it("works when browser storage is unavailable", async () => {
       const s = await scenario({ init: () => {
         Object.defineProperty(window, "localStorage", { get() { throw new DOMException("denied", "SecurityError"); } });
       } });
@@ -177,20 +180,23 @@ for (const name of selected) {
       await s.close();
     });
 
-    test("recovers when connectivity returns", async () => {
-      const s = await scenario();
-      await s.context.setOffline(true);
-      await s.page.goto("about:blank");
-      await s.context.setOffline(false);
+    it("sends nothing while offline and connects once connectivity returns", async () => {
+      // navigator.onLine is controlled directly: real network emulation differs per engine.
+      const s = await scenario({ init: () => {
+        window.__online = false;
+        Object.defineProperty(navigator, "onLine", { get: () => window.__online });
+      } });
       await s.open();
-      await s.context.setOffline(true);
-      await s.page.evaluate(() => window.dispatchEvent(new Event("offline")));
-      await s.context.setOffline(false);
+      await s.page.waitForFunction(() => /offline/i.test(document.querySelector("#message").textContent));
+      await s.page.waitForTimeout(500);
+      assert.equal(s.seen.india.status + s.seen.europe.status, 0, "no probes while offline");
+      assert.equal(new URL(s.page.url()).origin, new URL(site.url).origin);
+      await s.page.evaluate(() => { window.__online = true; window.dispatchEvent(new Event("online")); });
       await s.page.waitForURL(goneTo("india"), { timeout: 4000 });
       await s.close();
     });
 
-    test("without JavaScript the manual links work and no dead controls show", async () => {
+    it("without JavaScript the manual links work and no dead controls show", async () => {
       const s = await scenario({ contextOptions: { javaScriptEnabled: false } });
       await s.open();
       assert.equal(await s.page.locator("#controls").isVisible(), false);
@@ -202,7 +208,7 @@ for (const name of selected) {
     });
 
     for (const scheme of ["light", "dark"]) {
-      test("no accessibility violations in the " + scheme + " theme (axe, WCAG 2.2 AA)", async () => {
+      it("no accessibility violations in the " + scheme + " theme (axe, WCAG 2.2 AA)", async () => {
         const s = await scenario({ india: { kind: "http503" }, europe: { kind: "maintenance" }, contextOptions: { colorScheme: scheme } });
         await s.open();
         await s.page.waitForFunction(() => /^No gateway/.test(document.querySelector("#message").textContent));
@@ -216,7 +222,7 @@ for (const name of selected) {
       });
     }
 
-    test("explicit theme choice overrides the system preference and persists", async () => {
+    it("explicit theme choice overrides the system preference and persists", async () => {
       const s = await scenario({ contextOptions: { colorScheme: "light" }, india: { kind: "http503" }, europe: { kind: "http503" } });
       await s.open();
       await s.page.locator("#theme").selectOption("dark");
@@ -226,7 +232,7 @@ for (const name of selected) {
       await s.close();
     });
 
-    test("keyboard users can reach every control in a sensible order", async () => {
+    it("keyboard users can reach every control in a sensible order", async () => {
       const s = await scenario({ india: { kind: "http503" }, europe: { kind: "http503" } });
       await s.open();
       await s.page.waitForFunction(() => /^No gateway/.test(document.querySelector("#message").textContent));
@@ -244,7 +250,7 @@ for (const name of selected) {
       await s.close();
     });
 
-    test("touch targets are at least 44px and nothing overflows at 320px", async () => {
+    it("touch targets are at least 44px and nothing overflows at 320px", async () => {
       const s = await scenario({ india: { kind: "http503" }, europe: { kind: "http503" }, contextOptions: { viewport: { width: 320, height: 640 } } });
       await s.open();
       await s.page.waitForFunction(() => /^No gateway/.test(document.querySelector("#message").textContent));
@@ -257,7 +263,7 @@ for (const name of selected) {
       await s.close();
     });
 
-    test("layout is stable: no layout shift while results arrive", async () => {
+    it("layout is stable: no layout shift while results arrive", async () => {
       const s = await scenario({ india: { kind: "http503", delay: 200 }, europe: { kind: "http503", delay: 400 } });
       await s.context.addInitScript(() => {
         window.__cls = 0;
@@ -274,7 +280,7 @@ for (const name of selected) {
       await s.close();
     });
 
-    test("CSP allows the page to work and blocks inline injection", async () => {
+    it("CSP allows the page to work and blocks inline injection", async () => {
       const s = await scenario({ india: { kind: "http503" }, europe: { kind: "http503" } });
       await s.open();
       await s.page.waitForFunction(() => /^No gateway/.test(document.querySelector("#message").textContent));

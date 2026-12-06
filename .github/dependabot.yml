@@ -1,0 +1,19 @@
+version: 2
+updates:
+  # Keeps the commit-pinned actions current (the "# vN" comment is updated too).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  # Dev-only tooling (Playwright, axe-core); the shipped page has no runtime dependencies.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      dev-tooling:
+        dependency-type: development
