@@ -30,7 +30,10 @@ for (const name of selected) {
         india: await mockGateway(context, "india", india ?? { delay: 126 }),
         europe: await mockGateway(context, "europe", europe ?? { delay: 840 }),
         // The backup route is never healthy in these scenarios: it must not change any outcome.
-        fallback: await mockGateway(context, "fallback", { kind: "abort" })
+        fallback: await mockGateway(context, "fallback", { kind: "abort" }),
+        cloudflare: await mockGateway(context, "cloudflare", { kind: "abort" }),
+        private: await mockGateway(context, "private", { kind: "abort" }),
+        funnel: await mockGateway(context, "funnel", { kind: "abort" })
       };
       const page = await context.newPage();
       const problems = [];

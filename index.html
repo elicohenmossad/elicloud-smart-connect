@@ -105,6 +105,21 @@
       <section class="panel" aria-labelledby="gateway-heading">
         <h2 id="gateway-heading" class="visually-hidden">Gateways</h2>
         <ul class="gateways">
+          <li class="gateway" id="cloudflare-card">
+            <div><h3 class="gw-title">Cloudflare</h3><p>Permanent public tunnel</p></div>
+            <span class="metric pending" id="cloudflare-status" hidden>Checking…</span>
+            <a class="button" data-gateway="cloudflare" data-name="Cloudflare" href="https://cloud.elicloud.dpdns.org/">Connect via Cloudflare</a>
+          </li>
+          <li class="gateway" id="private-card">
+            <div><h3 class="gw-title">Tailscale Private</h3><p>Requires connected tailnet</p></div>
+            <span class="metric pending" id="private-status" hidden>Checking…</span>
+            <a class="button" data-gateway="private" data-name="Tailscale Private" data-private="true" href="https://nextcloud-server.tail13c256.ts.net:8443/">Connect via Tailscale Private</a>
+          </li>
+          <li class="gateway" id="funnel-card">
+            <div><h3 class="gw-title">Tailscale Funnel</h3><p>Public fallback</p></div>
+            <span class="metric pending" id="funnel-status" hidden>Checking…</span>
+            <a class="button" data-gateway="funnel" data-name="Tailscale Funnel" data-limited="fallback" href="https://nextcloud-server.tail13c256.ts.net:10000/">Connect via Tailscale Funnel</a>
+          </li>
           <li class="gateway" id="india-card">
             <div><h3 class="gw-title">India</h3><p>Bengaluru</p></div>
             <span class="metric pending" id="india-status" hidden>Checking…</span>
@@ -113,7 +128,7 @@
           <li class="gateway" id="europe-card">
             <div><h3 class="gw-title">Europe</h3><p>Germany</p></div>
             <span class="metric pending" id="europe-status" hidden>Checking…</span>
-            <p class="note">Known limitation: uploads larger than about 1&nbsp;MiB are currently rejected by this gateway. It is only chosen automatically when India cannot be verified.</p>
+            <p class="note">Known limitation: uploads larger than about 1&nbsp;MiB are currently rejected by this gateway. It is only chosen automatically when unrestricted gateways cannot be verified.</p>
             <a class="button" data-gateway="europe" data-name="Europe" data-limited="uploads" href="https://cloud.elicohen.dynv6.net/">Connect via Europe</a>
           </li>
           <li class="gateway" id="fallback-card">

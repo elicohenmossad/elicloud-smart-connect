@@ -43,7 +43,7 @@ for (const [label, plan] of Object.entries(scenarios)) {
       const context = await browser.newContext();
       await mockGateway(context, "india", plan.india);
       await mockGateway(context, "europe", plan.europe);
-      await mockGateway(context, "fallback", { kind: "abort" });
+      for (const id of ["fallback", "cloudflare", "private", "funnel"]) await mockGateway(context, id, { kind: "abort" });
       const page = await context.newPage();
       const started = Date.now();
       await page.goto(server.url);

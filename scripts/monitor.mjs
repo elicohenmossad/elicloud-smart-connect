@@ -12,8 +12,8 @@ const html = await readFile(join(root, "index.html"), "utf8");
 // data-limited="fallback" marks a backup route on a host that may legitimately be paused:
 // it is reported but never raises an incident.
 const gateways = [...html.matchAll(/<a\b[^>]*\bdata-gateway="([^"]+)"[^>]*\bhref="([^"]+)"/g)]
-  .map(([tag, id, url]) => ({ id, url, fallback: /\bdata-limited="fallback"/.test(tag) }))
-  .filter((gateway) => isTrustedGatewayUrl(gateway.url));
+  .map(([tag, id, url]) => ({ id, url, fallback: /\bdata-limited=/.test(tag), private: /\bdata-private=/.test(tag) }))
+  .filter((gateway) => !gateway.private && isTrustedGatewayUrl(gateway.url));
 if (!gateways.length) { console.error("no gateways in registry"); process.exit(2); }
 
 const ATTEMPTS = Number(process.env.MONITOR_ATTEMPTS ?? 3);

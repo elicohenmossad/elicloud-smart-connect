@@ -184,3 +184,20 @@ the published page is not the built one: investigate before relying on it.
 
 No page can prove its own deployment on a CDN before it happens, so after a
 release also open the site in a private window and check the status line.
+
+## Cloudflare Workers Static Assets deployment
+
+Use the existing GitHub repository with Workers & Pages, root `/`, build command
+`npm run verify`, deploy command `npx wrangler deploy`, preview builds disabled.
+Select the Free plan and add `connect.elicloud.dpdns.org` as a custom domain
+only after the workers.dev deployment works. Existing GitHub Pages remains a
+separate fallback. Only `dist/` is published; source files are not served.
+
+The registry now includes the permanent Cloudflare tunnel, private Tailscale
+Serve and public Funnel in addition to India, Europe and Instabox. The temporary
+Quick Tunnel is deliberately omitted because its URL changes. Browser checks
+still require CORS permission on each status.php endpoint; private checks require
+an active tailnet. Public monitoring excludes private endpoints and treats
+limited routes as optional. No automatic session migration or server-side proxy
+is provided. Existing GitHub Actions performs scheduled monitoring; no Cloudflare
+Cron or paid storage is required. Latency-based selection remains unchanged.
