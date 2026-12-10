@@ -18,27 +18,9 @@
     <link rel="modulepreload" href="preferences.js">
     <link rel="modulepreload" href="controller.js">
     <style>
-      :root {
-        --bg: #f6f7f9; --surface: #ffffff; --text: #111827; --muted: #4b5563; --border: #c7ccd4;
-        --accent: #1d4ed8; --accent-text: #ffffff; --accent-hover: #1e40af; --focus: #1d4ed8;
-        --good: #166534; --warn: #92400e; --bad: #b91c1c; --info-bg: #eef2ff;
-        color-scheme: light;
-        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root:not([data-theme="light"]) {
-          --bg: #0d1117; --surface: #161b22; --text: #e6edf3; --muted: #a0aab6; --border: #3d444d;
-          --accent: #1f6feb; --accent-text: #ffffff; --accent-hover: #388bfd; --focus: #79c0ff;
-          --good: #56d364; --warn: #e3b341; --bad: #ff7b72; --info-bg: #1c2433;
-          color-scheme: dark;
-        }
-      }
-      :root[data-theme="dark"] {
-        --bg: #0d1117; --surface: #161b22; --text: #e6edf3; --muted: #a0aab6; --border: #3d444d;
-        --accent: #1f6feb; --accent-text: #ffffff; --accent-hover: #388bfd; --focus: #79c0ff;
-        --good: #56d364; --warn: #e3b341; --bad: #ff7b72; --info-bg: #1c2433;
-        color-scheme: dark;
-      }
+      :root { --accent-text:#fff; --focus:#245ab7; --good:#166534; --warn:#92400e; --bad:#b91c1c; color-scheme:light; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+      @media(prefers-color-scheme:dark) { :root:not([data-theme="light"]) { color-scheme:dark; --focus:#79c0ff; --good:#56d364; --warn:#e3b341; --bad:#ff7b72; } }
+      :root[data-theme="dark"] { color-scheme:dark; --focus:#79c0ff; --good:#56d364; --warn:#e3b341; --bad:#ff7b72; }
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
       body { min-height: 100vh; margin: 0; padding: clamp(1rem, 4vw, 2.5rem) 1rem; background: var(--bg); color: var(--text); line-height: 1.5; }
@@ -85,6 +67,38 @@
       :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
       @media (max-width: 30rem) { .top { flex-direction: column; align-items: flex-start; } .controls button { flex: 1 1 100%; } .spacer { display: none; } }
       @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+      /* Smart Connect 3: editorial infrastructure console. */
+      :root { --bg:#f1f4f8; --surface:#fff; --text:#142239; --muted:#53647a; --border:#d3dce7; --accent:#234fa4; --accent-hover:#173b83; --info-bg:#e9f0fc; }
+      @media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) { --bg:#0b1220; --surface:#131e30; --text:#edf3ff; --muted:#aab9ce; --border:#35435a; --accent:#3464bc; --accent-hover:#28549e; --info-bg:#1c2e4b; } }
+      :root[data-theme="dark"] { --bg:#0b1220; --surface:#131e30; --text:#edf3ff; --muted:#aab9ce; --border:#35435a; --accent:#3464bc; --accent-hover:#28549e; --info-bg:#1c2e4b; }
+      main { width:min(100%,68rem); }
+      .top { padding-bottom:1.25rem; border-bottom:1px solid var(--border); }
+      .brand svg { width:48px; height:42px; }
+      .brand h1 { letter-spacing:-.05em; font-size:1.6rem; }
+      .hero { position:relative; overflow:hidden; background:#142744; color:#f5f8ff; border-radius:1.25rem; padding:clamp(1.5rem,5vw,3rem); margin-bottom:1.25rem; }
+      .hero h2 { position:relative; margin:.65rem 0; font-size:clamp(2rem,5vw,3.5rem); line-height:1.06; letter-spacing:-.055em; max-width:12em; }
+      .hero p { position:relative; max-width:32rem; color:#c3d2e9; margin:.5rem 0 0; }
+      .eyebrow { position:relative; font-size:.72rem; letter-spacing:.17em; font-weight:700; color:#a9c8ff; }
+      .orbit { position:absolute; right:-4rem; top:-5rem; width:22rem; height:22rem; border:1px solid #5476a4; border-radius:50%; opacity:.35; box-shadow:0 0 0 2rem #ffffff09,0 0 0 4rem #ffffff07,0 0 0 6rem #ffffff05; pointer-events:none; }
+      #message { border-radius:.8rem; border-left-width:1px; font-weight:600; padding:1rem 1.25rem; }
+      .controls { margin:1rem 0 1.5rem; }
+      .panel { border-radius:1rem; }
+      .route-panel { border:0; background:transparent; }
+      .section-heading { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; margin:1.5rem 0 .8rem; }
+      .section-heading h2 { font-size:1.15rem; margin:0; letter-spacing:-.025em; }
+      .section-heading span { color:var(--muted); font-size:.8rem; }
+      .gateways { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
+      .gateway,.gateway + .gateway { border:1px solid var(--border); border-radius:.9rem; background:var(--surface); padding:1.15rem; align-content:start; transition:border-color .18s,background .18s; }
+      .gateway h3 { margin:0; font-size:1.05rem; letter-spacing:-.025em; }
+      .gateway .button { margin-top:.3rem; justify-content:space-between; border-radius:.55rem; font-size:.88rem; }
+      .gateway .button::after { content:"\2197"; font-size:1.1rem; }
+      .gateway .note { font-size:.78rem; }
+      .gateway.selected-card { border-color:var(--good); background:var(--info-bg); }
+      .metric { font-size:.78rem; }
+      .controls button,select { border-radius:.55rem; }
+      footer { display:flex; justify-content:space-between; gap:1rem; text-align:left; }
+      @media(max-width:42rem) { .gateways { grid-template-columns:1fr; } .orbit { opacity:.15; } }
+      @media(max-width:30rem) { .top { flex-direction:row; align-items:center; } .theme { gap:.25rem; } }
     </style>
   </head>
   <body>
@@ -99,11 +113,24 @@
         </label>
       </div>
 
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="orbit" aria-hidden="true"></div>
+        <span class="eyebrow">ELICLOUD / ACCESS NETWORK</span>
+        <h2 id="hero-title">Your cloud. Within reach.</h2>
+        <p>One access point for your private cloud. Smart Connect verifies available routes from your device before connecting.</p>
+      </section>
       <noscript><p class="no-script-message">JavaScript is off, so gateways cannot be tested automatically. Choose a gateway below.</p></noscript>
       <p id="message" role="status" aria-live="polite" aria-atomic="true"></p>
 
-      <section class="panel" aria-labelledby="gateway-heading">
-        <h2 id="gateway-heading" class="visually-hidden">Gateways</h2>
+      <div class="controls" id="controls" aria-label="Connection controls" hidden>
+        <label class="auto"><input type="checkbox" id="auto" checked> Connect automatically</label>
+        <span class="spacer"></span>
+        <button id="cancel" class="quiet" type="button" disabled>Pause</button>
+        <button id="retry" type="button" disabled>Check again</button>
+      </div>
+
+      <section class="panel route-panel" aria-labelledby="gateway-heading">
+        <div class="section-heading"><h2 id="gateway-heading">Network routes</h2><span>6 configured routes</span></div>
         <ul class="gateways">
           <li class="gateway" id="cloudflare-card">
             <div><h3 class="gw-title">Cloudflare</h3><p>Permanent public tunnel</p></div>
@@ -140,13 +167,6 @@
         </ul>
       </section>
 
-      <div class="controls" id="controls" aria-label="Connection controls" hidden>
-        <label class="auto"><input type="checkbox" id="auto" checked> Connect automatically</label>
-        <span class="spacer"></span>
-        <button id="cancel" class="quiet" type="button" disabled>Pause</button>
-        <button id="retry" type="button" disabled>Check again</button>
-      </div>
-
       <section class="panel" id="diagnostics" hidden>
         <details>
           <summary>Diagnostics</summary>
@@ -155,7 +175,7 @@
         </details>
       </section>
 
-      <footer>A safe home for all your data</footer>
+      <footer><span>EliCloud / Private cloud infrastructure</span><span>Smart Connect 3.0</span></footer>
     </main>
     <script type="module" src="app.js"></script>
   </body>

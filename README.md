@@ -201,3 +201,7 @@ an active tailnet. Public monitoring excludes private endpoints and treats
 limited routes as optional. No automatic session migration or server-side proxy
 is provided. Existing GitHub Actions performs scheduled monitoring; no Cloudflare
 Cron or paid storage is required. Latency-based selection remains unchanged.
+
+## Smart Connect 3.0
+
+Responsive access portal with a wider desktop layout, a branded hero, visible route inventory and connection controls above the routes. Existing automatic navigation, diagnostics, preferences and health validation are unchanged. Both deployed selector origins must be permitted by gateway CORS policies for credential-free status.php requests. Do not add wildcard CORS to authenticated Nextcloud routes. Verify the deployed site in a real browser; unit tests do not establish live gateway compatibility.
